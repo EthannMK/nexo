@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nexo</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1>Nexo</h1>
+  <div class="topbar-actions">
+    <button id="bulkAddBtn" class="btn-secondary">Bulk add</button>
+    <button id="addBtn" class="fab-inline" aria-label="Add task">+ New</button>
+  </div>
+</header>
+
+<nav class="tabnav">
+  <button class="tab active" data-tab="dashboard">Dashboard</button>
+  <button class="tab" data-tab="tasks">Tasks</button>
+</nav>
+
+<section id="tasksView" class="hidden">
+  <nav class="filters" id="filters">
+    <button class="chip active" data-filter="all">All</button>
+  </nav>
+
+  <main id="list" class="list"></main>
+
+  <p id="empty" class="empty hidden">Nothing here. Add your first deadline.</p>
+</section>
+
+<section id="dashboardView">
+  <div class="today-card" id="todayCard">
+    <div class="today-header">
+      <h2 class="section-label" style="margin:0">Today</h2>
+      <div class="city-row">
+        <span id="locationStatus" class="location-status">Location not set</span>
+        <button type="button" id="gpsBtn" class="gps-btn" aria-label="Use my location" title="Use my location">📍</button>
+      </div>
+    </div>
+    <div id="weatherLine" class="weather-line"></div>
+    <p id="todayRecommendation" class="today-recommendation">Loading today's recommendation…</p>
+  </div>
+
+  <div class="stats-row" id="statsRow"></div>
+
+  <h2 class="section-label">Time remaining</h2>
+  <div class="bars-row" id="barsRow"></div>
+  <p id="barsEmpty" class="empty hidden">No active tasks to show.</p>
+
+  <h2 class="section-label">Routines</h2>
+  <div class="routines-list" id="routinesList"></div>
+  <p id="routinesEmpty" class="empty hidden">No routines yet — set "Repeat" on a task to start one.</p>
+
+  <h2 class="section-label">Ask Nexo</h2>
+  <div class="chat-box">
+    <div id="chatLog" class="chat-log"></div>
+    <form id="chatForm" class="chat-form">
+      <input type="text" id="chatInput" placeholder="e.g. What's overdue right now?" autocomplete="off">
+      <button type="submit" class="primary">Send</button>
+    </form>
+  </div>
+</section>
+
+<button id="fab" class="fab" aria-label="Add task">+</button>
+
+<dialog id="taskDialog">
+  <form id="taskForm" method="dialog">
+    <h2 id="formTitle">New task</h2>
+    <input type="hidden" id="taskId">
+
+    <label>Title
+      <input type="text" id="title" required maxlength="120" placeholder="e.g. Submit HackMIT project">
+    </label>
+
+    <div class="row">
+      <label>Type
+        <select id="type"></select>
+        <div id="newCategoryRow" class="new-category-row hidden">
+          <input type="text" id="newCategoryInput" placeholder="New category name">
+        </div>
+      </label>
+      <label>Priority
+        <select id="priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="row">
+      <label>Due
+        <input type="datetime-local" id="due_date" required>
+      </label>
+      <label>Repeat
+        <select id="recurrence">
+          <option value="">Doesn't repeat</option>
+          <option value="daily">Daily</option>
+          <option value="weekdays">Weekdays</option>
+          <option value="weekly">Weekly</option>
+        </select>
+      </label>
+    </div>
+    <p class="field-hint">Set Repeat to track this as a routine with streaks on the Dashboard.</p>
+
+    <label>Notes
+      <textarea id="notes" rows="2" placeholder="Optional"></textarea>
+    </label>
+
+    <div id="editOnlyFields" class="hidden">
+      <label>Attachments
+        <input type="file" id="fileInput">
+      </label>
+      <div id="attachmentList" class="attachment-list"></div>
+
+      <label>Folder for AI summary (local path)
+        <input type="text" id="folderPath" placeholder="e.g. C:\Users\me\Documents\hackathon">
+      </label>
+
+      <div class="ai-summary-row">
+        <button type="button" id="summarizeBtn">Generate AI summary</button>
+        <span id="summaryStatus" class="summary-status"></span>
+      </div>
+      <p id="summaryText" class="summary-text hidden"></p>
+    </div>
+
+    <div class="dialog-actions">
+      <button type="button" id="deleteBtn" class="danger hidden">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button type="submit" id="saveBtn" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="bulkDialog">
+  <div class="bulk-dialog-body">
+    <h2>Bulk add tasks</h2>
+
+    <div class="tabnav bulk-tabnav">
+      <button class="tab active" data-bulktab="csv" type="button">CSV upload</button>
+      <button class="tab" data-bulktab="ai" type="button">Describe with AI</button>
+    </div>
+
+    <div id="bulkCsvPanel" class="bulk-panel">
+      <p class="hint">Full control over every field. Download the template, fill in a row per task, then upload it.</p>
+      <a href="/api/tasks/bulk-template" download class="template-link">Download CSV template</a>
+      <label>CSV file
+        <input type="file" id="bulkCsvInput" accept=".csv">
+      </label>
+      <button type="button" id="bulkCsvSubmit" class="primary">Upload</button>
+    </div>
+
+    <div id="bulkAiPanel" class="bulk-panel hidden">
+      <p class="hint">
+        Describe your tasks in plain language — names and due dates are enough; type and priority are optional.
+        Example: <em>"Hackathon prototype due Friday 6pm, demo video by Monday 10am, final submission Wednesday 11:59pm, and a team standup tomorrow 9am."</em>
+      </p>
+      <label>Description
+        <textarea id="bulkAiInput" rows="4" placeholder="e.g. Submit tax forms by next Tuesday, dentist appointment Thursday 2pm, and finish reading chapter 5 by Sunday night"></textarea>
+      </label>
+      <button type="button" id="bulkAiSubmit" class="primary">Generate tasks</button>
+    </div>
+
+    <div id="bulkResult" class="bulk-result hidden"></div>
+
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button type="button" id="bulkCloseBtn">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toastStack" class="toast-stack"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
